@@ -1,0 +1,8 @@
+export const SessionStatus = {
+  IDLE: 'IDLE',
+  CONNECTING: 'CONNECTING',
+  LISTENING: 'LISTENING',
+  PROCESSING: 'PROCESSING',
+  SPEAKING: 'SPEAKING',
+  ERROR: 'ERROR',
+};

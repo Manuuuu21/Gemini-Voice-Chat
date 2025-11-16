@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini Real-Time Voice Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        /* Colors */
+        --md-sys-color-primary: #D0BCFF;
+        --md-sys-color-on-primary: #381E72;
+        --md-sys-color-primary-container: #4F378B;
+        --md-sys-color-on-primary-container: #EADDFF;
+        --md-sys-color-secondary-container: #4A4458;
+        --md-sys-color-on-secondary-container: #E8DEF8;
+        --md-sys-color-tertiary: #EFB8C8;
+        --md-sys-color-tertiary-container: #633B48;
+        --md-sys-color-on-tertiary-container: #FFD8E4;
+        --md-sys-color-error: #F2B8B5;
+        --md-sys-color-on-error: #601410;
+        --md-sys-color-background: #1C1B1F;
+        --md-sys-color-on-background: #E6E1E5;
+        --md-sys-color-surface: #1C1B1F;
+        --md-sys-color-on-surface: #E6E1E5;
+        --md-sys-color-surface-variant: #49454F;
+        --md-sys-color-on-surface-variant: #CAC4D0;
+        --md-sys-color-outline: #938F99;
+        --md-sys-color-surface-container-high: #2B2930;
+        --md-sys-color-surface-container: #211F26;
+
+        /* Status colors */
+        --status-color-listening: #A5D6A7;
+        --status-color-speaking: #90CAF9;
+        --status-color-connecting: #FFCC80;
+        --status-color-error: var(--md-sys-color-error);
+        --status-color-idle: var(--md-sys-color-on-surface-variant);
+
+        /* Typography */
+        --md-sys-font-family: 'Roboto Flex', sans-serif;
+
+        /* Shape */
+        --md-sys-shape-corner-small: 8px;
+        --md-sys-shape-corner-medium: 12px;
+        --md-sys-shape-corner-large: 16px;
+        --md-sys-shape-corner-extra-large: 28px;
+        --md-sys-shape-corner-full: 9999px;
+      }
+
+      /* Base styles */
+      body {
+        background-color: var(--md-sys-color-background);
+        color: var(--md-sys-color-on-background);
+        font-family: var(--md-sys-font-family);
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: calc(var(--vh, 1vh) * 100);
+        overflow: hidden;
+      }
+
+      /* App Layout */
+      .app-container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      
+      .top-app-bar {
+        background-color: var(--md-sys-color-surface-container);
+        padding: 8px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        flex-shrink: 0;
+        min-height: 48px;
+      }
+
+      .top-app-bar__title {
+        font-size: 22px;
+        font-weight: 400;
+        margin: 0;
+      }
+
+      #status-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: var(--md-sys-shape-corner-small);
+        font-size: 14px;
+        font-weight: 500;
+        background-color: var(--md-sys-color-surface-variant);
+        color: var(--md-sys-color-on-surface-variant);
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+
+      #status-chip-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: var(--status-color-idle);
+        transition: background-color 0.3s ease;
+      }
+      
+      .main-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+      }
+      
+      #transcript-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        flex-grow: 1;
+      }
+      
+      #transcript-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+        color: var(--md-sys-color-on-surface-variant);
+        font-size: 16px;
+      }
+      #transcript-placeholder.hidden {
+        display: none;
+      }
+
+      /* Chat Bubbles */
+      .chat-entry {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        max-width: 80%;
+      }
+      .chat-entry.user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+      }
+      .chat-entry .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--md-sys-color-on-primary-container);
+        background-color: var(--md-sys-color-primary-container);
+      }
+      .chat-entry.user .avatar {
+        background-color: var(--md-sys-color-tertiary-container);
+        color: var(--md-sys-color-on-tertiary-container);
+      }
+       .chat-entry .avatar svg {
+         width: 24px;
+         height: 24px;
+       }
+      
+      .chat-bubble {
+        padding: 12px 16px;
+        border-radius: var(--md-sys-shape-corner-large);
+        font-size: 16px;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        word-wrap: break-word;
+        overflow: hidden;
+      }
+      
+      .chat-entry.model .chat-bubble {
+        background-color: var(--md-sys-color-secondary-container);
+        color: var(--md-sys-color-on-secondary-container);
+        border-top-left-radius: var(--md-sys-shape-corner-small);
+      }
+      .chat-entry.user .chat-bubble {
+        background-color: var(--md-sys-color-primary-container);
+        color: var(--md-sys-color-on-primary-container);
+        border-top-right-radius: var(--md-sys-shape-corner-small);
+      }
+      .chat-bubble p {
+        margin: 0;
+      }
+       .chat-bubble p:not(:last-child) {
+        margin-bottom: 8px;
+      }
+      .chat-bubble .text-content {
+        transition: opacity 0.3s ease;
+      }
+      .chat-bubble .text-content.interim {
+        opacity: 0.7;
+      }
+
+      .chat-bubble .metadata {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 14px;
+        font-style: italic;
+      }
+       .chat-bubble .metadata p {
+        margin: 0;
+       }
+       .chat-bubble .metadata p:not(:last-child) {
+        margin-bottom: 4px;
+       }
+      .chat-bubble .romaji {
+        color: var(--md-sys-color-primary);
+      }
+      .chat-bubble .translation {
+        color: var(--md-sys-color-on-surface-variant);
+      }
+      .chat-bubble-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-grow: 1;
+        min-width: 0;
+      }
+      .chat-entry.user .chat-bubble-container {
+        flex-direction: row-reverse;
+      }
+      
+      .replay-button {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--md-sys-color-on-secondary-container);
+        transition: background-color 0.2s ease;
+        flex-shrink: 0;
+      }
+      .replay-button:hover {
+        background-color: rgba(255,255,255,0.1);
+      }
+       .replay-button svg {
+        width: 20px;
+        height: 20px;
+       }
+
+      /* Footer */
+      .footer {
+        background-color: var(--md-sys-color-surface-container);
+        padding: 16px;
+        border-top: 1px solid var(--md-sys-color-surface-variant);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      #error-message {
+        color: var(--md-sys-color-error);
+        margin-bottom: 12px;
+        text-align: center;
+        font-size: 14px;
+      }
+      #error-message.hidden {
+        display: none;
+      }
+      
+      #controls-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      
+      .md-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 24px;
+        border-radius: var(--md-sys-shape-corner-full);
+        border: 1px solid transparent;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+        text-decoration: none;
+      }
+      .md-button svg {
+        width: 18px;
+        height: 18px;
+      }
+      
+      .tonal-button {
+        background-color: var(--md-sys-color-secondary-container);
+        color: var(--md-sys-color-on-secondary-container);
+      }
+       .tonal-button:hover {
+        box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      }
+      
+      .fab {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--md-sys-shape-corner-large);
+        background-color: var(--md-sys-color-primary-container);
+        color: var(--md-sys-color-on-primary-container);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        transition: all 0.2s ease-in-out;
+      }
+      .fab:hover {
+        box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        background-color: #5A4296; /* slightly lighter on hover */
+      }
+      .fab svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .fab.stop {
+        background-color: var(--md-sys-color-tertiary-container);
+        color: var(--md-sys-color-on-tertiary-container);
+      }
+      .fab.stop:hover {
+        background-color: #754655;
+      }
+      
+      .billing-info {
+        font-size: 12px;
+        color: var(--md-sys-color-on-surface-variant);
+        margin-top: 8px;
+        text-align: center;
+      }
+      .billing-info a {
+        color: var(--md-sys-color-primary);
+        text-decoration: none;
+      }
+       .billing-info a:hover {
+        text-decoration: underline;
+       }
+
+      @keyframes pulse {
+        50% {
+          opacity: .5;
+        }
+      }
+      .animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      /* Responsive adjustments for mobile */
+      @media (max-width: 600px) {
+        .top-app-bar {
+          padding: 8px 12px;
+          min-height: 56px;
+        }
+
+        .top-app-bar__title {
+          font-size: 18px;
+        }
+
+        #status-chip {
+          padding: 4px 8px;
+          font-size: 12px;
+        }
+        
+        #status-chip-dot {
+          width: 8px;
+          height: 8px;
+        }
+
+        .main-content {
+          padding: 12px;
+        }
+
+        .chat-entry {
+          max-width: 95%;
+          gap: 8px;
+        }
+
+        .chat-entry .avatar {
+          width: 32px;
+          height: 32px;
+        }
+        .chat-entry .avatar svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .chat-bubble {
+          padding: 10px 14px;
+          font-size: 15px;
+        }
+        
+        .chat-bubble .metadata {
+          font-size: 13px;
+        }
+
+        .footer {
+          padding: 12px;
+        }
+
+        .fab {
+          width: 52px;
+          height: 52px;
+        }
+
+        .md-button {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+
+        .billing-info {
+            font-size: 11px;
+            padding: 0 16px;
+        }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.29.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="top-app-bar">
+            <h1 class="top-app-bar__title">Gemini Voice Chat</h1>
+            <div id="status-chip">
+                <div id="status-chip-dot"></div>
+                <span id="status-chip-text">Idle</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div id="transcript-container">
+                <div id="transcript-placeholder">
+                    <p>Click the button below to begin.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p id="error-message" class="hidden"></p>
+            <div id="controls-container">
+                <!-- Buttons will be dynamically inserted here -->
+            </div>
+        </footer>
+    </div>
+    <script type="module" src="/index.js"></script>
+</body>
+</html>

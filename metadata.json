@@ -1,0 +1,7 @@
+{
+  "name": "Gemini Real-Time Voice Chat",
+  "description": "An interactive web application that allows users to have a real-time voice conversation with the Gemini AI model, featuring live transcription.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
